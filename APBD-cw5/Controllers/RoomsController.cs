@@ -9,87 +9,102 @@ namespace APBD_cw5.Controllers;
 public class RoomsController : ControllerBase
 {
     private readonly IRoomService _roomService;
+    private readonly IReservationService _reservationService;
 
-    public RoomsController(IRoomService roomService)
+    public RoomsController(IRoomService roomService, IReservationService reservationService)
     {
         _roomService = roomService;
+        _reservationService = reservationService;
     }
-    
+
     [HttpGet]
-    public IActionResult GetRooms()
+    public IActionResult GetRooms(
+        [FromQuery] int? minCapacity,
+        [FromQuery] bool? hasProjector,
+        [FromQuery] bool? activeOnly)
     {
-        return Ok(_roomService.GetRooms());
+        if (minCapacity is < 0)
+        {
+            return BadRequest("minCapacity cannot be negative.");
+        }
+
+        if (minCapacity is null && hasProjector is null && activeOnly is null)
+        {
+            return Ok(_roomService.GetRooms());
+        }
+
+        return Ok(_roomService.GetByFilters(minCapacity, hasProjector, activeOnly));
     }
-    
-    [HttpGet("/{id}")]
-    public IActionResult GetRoom(int id)
+
+    [HttpGet("{id:int}")]
+    public IActionResult GetRoom([FromRoute] int id)
     {
         var room = _roomService.GetRoom(id);
-        
-        if (room == null)
+
+        if (room is null)
         {
-            return NotFound();
+            return NotFound($"Room with id {id} was not found.");
         }
-        
+
         return Ok(room);
     }
 
     [HttpGet("building/{buildingCode}")]
-    public IActionResult GetRoomBuilding([FromRoute] string buildingCode)
+    public IActionResult GetRoomsByBuilding([FromRoute] string buildingCode)
     {
-        var building = _roomService.GetByBuildingCode(buildingCode);
-
-        if (building == null)
+        if (string.IsNullOrWhiteSpace(buildingCode))
         {
-            return NotFound();
+            return BadRequest("buildingCode cannot be empty.");
         }
-        
-        return Ok(building);
-    }
 
-    [HttpGet]
-    public IActionResult GetByFilters(int minCapacity, bool hasProjector, bool activeOnly)
-    {
-        var list = _roomService.GetByFilters(minCapacity, hasProjector, activeOnly);
-        
-        return Ok(list);
+        var rooms = _roomService.GetByBuildingCode(buildingCode);
+
+        if (rooms.Count == 0)
+        {
+            return NotFound($"No rooms found in building {buildingCode}.");
+        }
+
+        return Ok(rooms);
     }
 
     [HttpPost]
     public IActionResult CreateRoom([FromBody] Room room)
     {
-        _roomService.Add(room);
-        return Created();
+        var created = _roomService.Add(room);
+
+        return CreatedAtAction(nameof(GetRoom), new { id = created.Id }, created);
     }
 
-    [HttpPut("{id}")]
-    public IActionResult UpdateRoom(int id, [FromBody] Room room)
+    [HttpPut("{id:int}")]
+    public IActionResult UpdateRoom([FromRoute] int id, [FromBody] Room room)
     {
-        try
+        var updated = _roomService.Update(id, room);
+
+        if (updated is null)
         {
-            _roomService.Update(id, room);
-        }
-        catch (Exception e)
-        {
-            return BadRequest(e.Message);
+            return NotFound($"Room with id {id} was not found.");
         }
 
-        return Ok(_roomService.GetRoom(room.Id));
+        return Ok(updated);
     }
 
-    [HttpDelete("{id}")]
-    public IActionResult DeleteRoom([FromQuery] int id)
+    [HttpDelete("{id:int}")]
+    public IActionResult DeleteRoom([FromRoute] int id)
     {
-        try
+        var room = _roomService.GetRoom(id);
+
+        if (room is null)
         {
-            _roomService.Delete(id);
+            return NotFound($"Room with id {id} was not found.");
         }
-        catch (Exception e)
+
+        if (_reservationService.HasFutureReservations(id))
         {
-            return Conflict(e.Message);
+            return Conflict($"Room with id {id} has upcoming reservations and cannot be deleted.");
         }
+
+        _roomService.Delete(id);
 
         return NoContent();
     }
 }
-

@@ -1,51 +1,88 @@
+using APBD_cw5.Data;
 using APBD_cw5.Models;
 
 namespace APBD_cw5.Services;
 
-public class RoomsService :  IRoomService
+public class RoomsService : IRoomService
 {
-    public static List<Room> _rooms = new List<Room>();
+    private static List<Room> Rooms => InMemoryDatabase.Rooms;
 
     public List<Room> GetRooms()
     {
-        return _rooms;
+        return Rooms.ToList();
     }
 
     public Room? GetRoom(int id)
     {
-        return _rooms.FirstOrDefault(room => room.Id == id);
+        return Rooms.FirstOrDefault(room => room.Id == id);
     }
 
-    public Room? GetByBuildingCode(string buildingCode)
+    public List<Room> GetByBuildingCode(string buildingCode)
     {
-        return  _rooms.FirstOrDefault(room => room.BuildingCode == buildingCode);
+        return Rooms
+            .Where(room => string.Equals(room.BuildingCode, buildingCode, StringComparison.OrdinalIgnoreCase))
+            .ToList();
     }
 
-    public List<Room> GetByFilters(int minCapacity, bool hasProjector, bool activeOnly)
+    public List<Room> GetByFilters(int? minCapacity, bool? hasProjector, bool? activeOnly)
     {
-        return _rooms.Where(e=>e.Capacity >= minCapacity && e.HasProjector == hasProjector && e.IsActive == activeOnly).ToList();
+        IEnumerable<Room> query = Rooms;
+
+        if (minCapacity.HasValue)
+        {
+            query = query.Where(room => room.Capacity >= minCapacity.Value);
+        }
+
+        if (hasProjector.HasValue)
+        {
+            query = query.Where(room => room.HasProjector == hasProjector.Value);
+        }
+
+        // activeOnly=true -> active rooms only, false -> inactive rooms only.
+        if (activeOnly.HasValue)
+        {
+            query = query.Where(room => room.IsActive == activeOnly.Value);
+        }
+
+        return query.ToList();
     }
 
-    public void Add(Room room)
+    public Room Add(Room room)
     {
-        _rooms.Add(room);
+        room.Id = Rooms.Count == 0 ? 1 : Rooms.Max(r => r.Id) + 1;
+        Rooms.Add(room);
+        return room;
     }
 
-    public void Update(int id, Room room)
+    public Room? Update(int id, Room room)
     {
-        Delete(id);
-        Add(room);
+        var existing = GetRoom(id);
+
+        if (existing is null)
+        {
+            return null;
+        }
+
+        existing.Name = room.Name;
+        existing.BuildingCode = room.BuildingCode;
+        existing.Floor = room.Floor;
+        existing.Capacity = room.Capacity;
+        existing.HasProjector = room.HasProjector;
+        existing.IsActive = room.IsActive;
+
+        return existing;
     }
 
-    public void Delete(int id)
+    public bool Delete(int id)
     {
         var room = GetRoom(id);
-        
-        if (room == null)
+
+        if (room is null)
         {
-            throw new ArgumentException($"Room with id {id} not found");
+            return false;
         }
-        
-        _rooms.Remove(room);
+
+        Rooms.Remove(room);
+        return true;
     }
 }

@@ -6,9 +6,9 @@ public interface IRoomService
 {
     List<Room> GetRooms();
     Room? GetRoom(int id);
-    Room? GetByBuildingCode(string buildingCode);
-    List<Room> GetByFilters(int minCapacity, bool hasProjector, bool activeOnly);
-    void Add(Room room);
-    void Update(int id, Room room);
-    void Delete(int id);
+    List<Room> GetByBuildingCode(string buildingCode);
+    List<Room> GetByFilters(int? minCapacity, bool? hasProjector, bool? activeOnly);
+    Room Add(Room room);
+    Room? Update(int id, Room room);
+    bool Delete(int id);
 }

@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using APBD_cw5.Data;
 using APBD_cw5.Services;
 
 namespace APBD_cw5;
@@ -8,27 +11,32 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        // Add services to the container.
-        builder.Services.AddAuthorization();
-
-        // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
-        builder.Services.AddControllers();
+
+        builder.Services.AddControllers()
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(
+                    new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+            });
+
         builder.Services.AddScoped<IRoomService, RoomsService>();
-        
+        builder.Services.AddScoped<IReservationService, ReservationService>();
+
         var app = builder.Build();
 
-        // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
         }
+        else
+        {
+            app.UseHttpsRedirection();
+        }
 
-        app.UseHttpsRedirection();
-
-        app.UseAuthorization();
-        
         app.MapControllers();
+
+        InMemoryDatabase.EnsureSeeded();
 
         app.Run();
     }

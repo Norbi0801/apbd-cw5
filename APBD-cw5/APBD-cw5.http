@@ -1,6 +1,171 @@
 @APBD_cw5_HostAddress = http://localhost:5033
 
-GET {{APBD_cw5_HostAddress}}/weatherforecast/
+### 1. All rooms
+GET {{APBD_cw5_HostAddress}}/api/rooms
 Accept: application/json
+
+### 2. A single room by id
+GET {{APBD_cw5_HostAddress}}/api/rooms/2
+Accept: application/json
+
+### 2b. Room that does not exist -> 404 Not Found
+GET {{APBD_cw5_HostAddress}}/api/rooms/999
+Accept: application/json
+
+### 3. Rooms of a building - buildingCode taken from the route
+GET {{APBD_cw5_HostAddress}}/api/rooms/building/A
+Accept: application/json
+
+### 4. Rooms filtered by the query string
+GET {{APBD_cw5_HostAddress}}/api/rooms?minCapacity=20&hasProjector=true&activeOnly=true
+Accept: application/json
+
+### 5. Create a room -> 201 Created
+POST {{APBD_cw5_HostAddress}}/api/rooms
+Content-Type: application/json
+
+{
+  "name": "Lab 204",
+  "buildingCode": "B",
+  "floor": 2,
+  "capacity": 24,
+  "hasProjector": true,
+  "isActive": true
+}
+
+### 5b. Create a room with invalid data -> 400 Bad Request
+POST {{APBD_cw5_HostAddress}}/api/rooms
+Content-Type: application/json
+
+{
+  "name": "",
+  "buildingCode": "",
+  "floor": 2,
+  "capacity": 0,
+  "hasProjector": true,
+  "isActive": true
+}
+
+### 6. Full update of a room -> 200 OK
+PUT {{APBD_cw5_HostAddress}}/api/rooms/6
+Content-Type: application/json
+
+{
+  "name": "Lab 204 (po remoncie)",
+  "buildingCode": "B",
+  "floor": 2,
+  "capacity": 28,
+  "hasProjector": false,
+  "isActive": true
+}
+
+### 7. Delete a room -> 204 No Content
+DELETE {{APBD_cw5_HostAddress}}/api/rooms/6
+
+### 7b. Delete a room that has upcoming reservations -> 409 Conflict
+DELETE {{APBD_cw5_HostAddress}}/api/rooms/1
+
+### 8. All reservations
+GET {{APBD_cw5_HostAddress}}/api/reservations
+Accept: application/json
+
+### 9. A single reservation
+GET {{APBD_cw5_HostAddress}}/api/reservations/3
+Accept: application/json
+
+### 9b. Reservation that does not exist -> 404 Not Found
+GET {{APBD_cw5_HostAddress}}/api/reservations/999
+Accept: application/json
+
+### 10. Reservations filtered by the query string
+GET {{APBD_cw5_HostAddress}}/api/reservations?date=2026-05-10&status=confirmed&roomId=2
+Accept: application/json
+
+### 11. Create a valid reservation -> 201 Created
+POST {{APBD_cw5_HostAddress}}/api/reservations
+Content-Type: application/json
+
+{
+  "roomId": 2,
+  "organizerName": "Anna Kowalska",
+  "topic": "Warsztaty z HTTP i REST",
+  "date": "2026-05-10",
+  "startTime": "11:00:00",
+  "endTime": "12:30:00",
+  "status": "confirmed"
+}
+
+### 12. Reservation overlapping an existing one in the same room -> 409 Conflict
+POST {{APBD_cw5_HostAddress}}/api/reservations
+Content-Type: application/json
+
+{
+  "roomId": 2,
+  "organizerName": "Anna Kowalska",
+  "topic": "Warsztaty z HTTP i REST",
+  "date": "2026-05-10",
+  "startTime": "10:00:00",
+  "endTime": "12:30:00",
+  "status": "confirmed"
+}
+
+### 13. Reservation for a room that does not exist -> 404 Not Found
+POST {{APBD_cw5_HostAddress}}/api/reservations
+Content-Type: application/json
+
+{
+  "roomId": 999,
+  "organizerName": "Jan Testowy",
+  "topic": "Spotkanie",
+  "date": "2026-05-12",
+  "startTime": "10:00:00",
+  "endTime": "11:00:00",
+  "status": "planned"
+}
+
+### 14. Reservation for an inactive room -> 409 Conflict
+POST {{APBD_cw5_HostAddress}}/api/reservations
+Content-Type: application/json
+
+{
+  "roomId": 5,
+  "organizerName": "Jan Testowy",
+  "topic": "Spotkanie",
+  "date": "2026-05-12",
+  "startTime": "10:00:00",
+  "endTime": "11:00:00",
+  "status": "planned"
+}
+
+### 15. EndTime earlier than StartTime -> 400 Bad Request
+POST {{APBD_cw5_HostAddress}}/api/reservations
+Content-Type: application/json
+
+{
+  "roomId": 1,
+  "organizerName": "Jan Testowy",
+  "topic": "Spotkanie",
+  "date": "2026-05-12",
+  "startTime": "12:00:00",
+  "endTime": "10:00:00",
+  "status": "planned"
+}
+
+### 16. Full update of a reservation -> 200 OK
+PUT {{APBD_cw5_HostAddress}}/api/reservations/3
+Content-Type: application/json
+
+{
+  "roomId": 2,
+  "organizerName": "Piotr Zielinski",
+  "topic": "Konsultacje projektowe (termin zmieniony)",
+  "date": "2026-05-10",
+  "startTime": "15:00:00",
+  "endTime": "16:30:00",
+  "status": "confirmed"
+}
+
+### 17. Delete a reservation -> 204 No Content
+DELETE {{APBD_cw5_HostAddress}}/api/reservations/3
 
 ###
